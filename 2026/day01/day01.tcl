@@ -14,7 +14,7 @@ proc main {filename} {
     # the dict was useful while updating, but now we just want a list of pairs
     set counts [lmap {id count} $counts {list $id $count}]
 
-    # sort by count, take the extreme 3, and display their product
+    # sort by count, take the extreme 3 ids, and display their product
     foreach direction {decreasing increasing} {
         set top3 [lmap pair [lrange [lsort -$direction -index 1 $counts] 0 2] {lindex $pair 0}]
         puts [::struct::list fold $top3 1  [list ::apply {{id product} {expr {$product * $id}}}]]
