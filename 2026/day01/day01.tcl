@@ -7,11 +7,11 @@ proc main {filename} {
     while {[gets $fp id] >= 0} {
         dict incr counts $id
     }
-    set counts [dict values [dict map {id count} $counts {list $id $count}]]
-    set top3 [lmap item [lrange [lsort -index 1 -decreasing $counts] 0 2] {lassign $item id count; expr {$id}}]
-    set bottom3 [lmap item [lrange [lsort -index 1 $counts] 0 2] {lassign $item id count; expr {$id}}]
-    puts [::struct::list fold $top3 1  [list ::apply {{item acc} {expr {$acc * $item}}}]]
-    puts [::struct::list fold $bottom3 1 [list ::apply {{item acc} {expr {$acc * $item}}}]] 
+    set counts [lmap {id count} $counts {list $id $count}]
+    set top3 [lmap pair [lrange [lsort -index 1 -decreasing $counts] 0 2] {lindex $pair 0}]
+    set bottom3 [lmap pair [lrange [lsort -index 1 $counts] 0 2] {lindex $pair 0}]
+    puts [::struct::list fold $top3 1  [list ::apply {{id product} {expr {$product * $id}}}]]
+    puts [::struct::list fold $bottom3 1 [list ::apply {{id product} {expr {$product * $id}}}]] 
 }
 
 if {[llength $argv] != 1} {
