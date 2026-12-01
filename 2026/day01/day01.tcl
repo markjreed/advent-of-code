@@ -2,7 +2,6 @@
 package require struct::list
 
 proc main {filename} {
-
     # make a histogram of the number of times each id appears
     set counts [dict create]
 
@@ -25,4 +24,5 @@ if {[llength $argv] != 1} {
     puts stderr "Usage: $argv0 filename"
     exit 1
 }
+
 main [lindex $argv 0]
