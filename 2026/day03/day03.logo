@@ -1,7 +1,8 @@
 make "FILE "day03.logo
 
 to main :filename
-    make "data readlines :filename
+    localmake "data readlines :filename
+    foreach :data [print ?]
 end
 
 to readlines :filename
@@ -16,8 +17,7 @@ end
 
 to readlines.loop :acc
   if eofp [output reverse :acc]
-  localmake "line readword
-  if emptyp :line [output reverse :acc] 
+  localmake "line readrawline
   output readlines.loop fput :line :acc
 end
 
@@ -30,6 +30,10 @@ to die :message
     ignore shell [kill -PIPE $PPID]
 end
 
-if [equalp 0 count :command.line] [
+ifelse [equalp 0 count command.line] [
     die (sentence "Usage: :FILE "filename)
+] [
+    main first command.line
+    bye
 ]
+
