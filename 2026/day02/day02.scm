@@ -20,17 +20,17 @@
       current))
         
 (define (maximize-distance program)
-    (maximize-distance-helper (string->list program) 0))
+    (maximize-distance-helper 0 (string->list program)))
 
-(define (maximize-distance-helper options current)
+(define (maximize-distance-helper current options)
    (if (null? options) 
        current
-       (let* ((sorted (sort-by-distance options current))
+       (let* ((sorted (sort-by-distance current options))
               (best (car sorted))
               (rest (cdr sorted)))
-            (maximize-distance-helper rest (+ current (color-to-distance current best))))))
+            (maximize-distance-helper (+ current (color-to-distance current best)) rest))))
 
-(define (sort-by-distance options current)
+(define (sort-by-distance current options)
     (map (lambda (pair) (cadr pair)) 
          (sort (map (lambda (color) (list (color-to-distance current color) color)) options)
                (lambda (a b) (> (car a) (car b))))))
