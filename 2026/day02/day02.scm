@@ -48,8 +48,9 @@
 
 (define (script-args)
   (let* ((argv (command-line))
-         (rest (find (lambda (l) (not (null? l))) (list (member "--args" argv) (member "--" argv)))))
-        (if rest (cdr rest) '())))
+         (args (member "--args" argv))
+         (flags (if args (member "--" args) ())))
+         (if flags (cdr flags) ())))
 
 (define (file->lines filename)
   (call-with-input-file filename
