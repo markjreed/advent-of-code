@@ -1,0 +1,35 @@
+make "FILE "day03.logo
+
+to main :filename
+    make "data readlines :filename
+end
+
+to readlines :filename
+  localmake "oldread reader
+  openread :filename
+  setread :filename
+  localmake "lines readlines.loop []
+  setread :oldread
+  close :filename
+  output :lines
+end
+
+to readlines.loop :acc
+  if eofp [output reverse :acc]
+  localmake "line readword
+  if emptyp :line [output reverse :acc] 
+  output readlines.loop fput :line :acc
+end
+
+to die :message
+    openwrite "/dev/stderr
+    setwrite "/dev/stderr
+    print message
+    setwrite []
+    close "/dev/stderr
+    ignore shell [kill -PIPE $PPID]
+end
+
+if [equalp 0 count :command.line] [
+    die (sentence "Usage: :FILE "filename)
+]
