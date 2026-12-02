@@ -6,19 +6,19 @@ to main :filename
 end
 
 to readlines :filename
-  localmake "oldread reader
-  openread :filename
-  setread :filename
-  localmake "lines readlines.loop []
-  setread :oldread
-  close :filename
-  output :lines
+    localmake "oldread reader
+    openread :filename
+    setread :filename
+    localmake "lines readlines.loop []
+    setread :oldread
+    close :filename
+    output :lines
 end
 
 to readlines.loop :acc
-  if eofp [output reverse :acc]
-  localmake "line readrawline
-  output readlines.loop fput :line :acc
+    if eofp [output reverse :acc]
+    localmake "line readrawline
+    output readlines.loop fput :line :acc
 end
 
 to die :message
