@@ -8,8 +8,10 @@
                   (if (>= len 8) program (string-append program "\t"))
                   (string-append (substring program 0 7) "..."))))
          (display label)
+         ; part 1
          (display "\tas-is: ")
          (display (run program))
+         ; part 2
          (display "\tmaximized: ")
          (display (maximize-distance program))
          (newline)))
