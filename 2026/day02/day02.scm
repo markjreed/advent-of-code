@@ -1,9 +1,18 @@
 (define (main filename) 
     (let ((programs (file->lines filename)))
-        ; part 1
-        (for-each writeln (map run programs))   
-        ; part 2
-        (for-each writeln (map maximize-distance programs))))
+        (for-each process programs)))
+
+(define (process program) 
+  (let* ((len (string-length program))
+         (label (if (<= len 10) 
+                  (if (>= len 8) program (string-append program "\t"))
+                  (string-append (substring program 0 7) "..."))))
+         (display label)
+         (display "\tas-is: ")
+         (display (run program))
+         (display "\tmaximized: ")
+         (display (maximize-distance program))
+         (newline)))
 
 (define (color-to-position color)
     (string-find-next-char "roygbv" color))
