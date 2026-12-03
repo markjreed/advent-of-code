@@ -1,8 +1,63 @@
+#!/usr/bin/env ucblogo-nogfx
 make "FILE "day03.logo
 
 to main :filename
-    localmake "data readlines :filename
-    foreach :data [print ?]
+
+    localmake "map readlines :filename
+
+    localmake "part1 0
+    localmake "part2 0
+
+    localmake "height count :map
+    repeat :height [ localmake "i1 #    
+        localmake "width count item :i1 :map
+        repeat :width [ catch "next [ localmake "j1 #
+            if (not equalp "# (item :j1 (item :i1 :map))) [
+                throw "next
+            ]
+            localmake "rows sum 1 difference :height :i1
+            repeat :rows [ localmake "di difference # 1
+                localmake "i2 sum :i1 :di 
+                localmake "columns difference (count (item :i2 :map)) :j1 
+                if (lessp :columns 0) [localmake "columns 0]
+                repeat :columns [ catch "next [ localmake "dj #
+                    localmake "j2 sum :j1 :dj
+                    if (not equalp (item :j2 item :i2 :map) "#) [
+                        throw "next
+                    ]
+                    localmake "i3 sum :i1 :dj
+                    localmake "j3 difference :j1 :di
+                    if (or (greaterp :i3 :height) (lessequalp :j3 0)) [
+                        throw "next
+                    ]
+                    if (greaterp :j3 (count item :i3 :map)) [
+                        throw "next
+                    ]
+                    if (not equalp "# (item :j3 (item :i3 :map))) [
+                        throw "next
+                    ]
+                    localmake "i4 sum :i2 :dj
+                    localmake "j4 difference :j2 :di
+                    ifelse (or (greaterp :i4 :height) (lessequalp :j4 0)) [
+                        throw "next
+                    ] [
+                    ]
+                    if (greaterp :j4 (count item :i4 :map)) [
+                        throw "next
+                    ]
+                    if (not equalp "# (item :j4 (item :i4 :map))) [
+                        throw "next
+                    ]
+                    make "part2 sum 1 :part2
+                    if (equalp :di 0) [
+                        make "part1 sum 1 :part1
+                    ]
+                ]]
+            ]
+        ]]
+    ]
+    print :part1
+    print :part2
 end
 
 to readlines :filename
@@ -24,13 +79,12 @@ end
 to die :message
     openwrite "/dev/stderr
     setwrite "/dev/stderr
-    print message
     setwrite []
     close "/dev/stderr
     ignore shell [kill -PIPE $PPID]
 end
 
-ifelse [equalp 0 count command.line] [
+ifelse (equalp 0 (count command.line)) [
     die (sentence "Usage: :FILE "filename)
 ] [
     main first command.line

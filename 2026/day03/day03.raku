@@ -4,7 +4,8 @@ unit sub MAIN($filename);
 my @map = $filename.IO.lines».comb;
 
 my ($part1, $part2) »=» 0;
-for ^+@map -> $i1 {
+
+for ^(+@map-1) -> $i1 {
     for ^@map[$i1] -> $j1 {
         next unless @map[$i1][$j1] eq '#';
         for $i1..^+@map -> $i2 {
