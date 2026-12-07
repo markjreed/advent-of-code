@@ -218,6 +218,7 @@ func main() {
 		break
 	}
 	prev = light
+	// printLight(neighbor)
 	for len(neighbor.Connections) == 3  {
 		// fmt.Printf("looking at %d\n", neighbor.Number)
 		var next *Light
@@ -231,14 +232,19 @@ func main() {
 				// fmt.Printf("but that's not an edge node\n")
 				continue
 			}
+			// fmt.Printf("choosing %d\n", next.Number)
 			break
 		}
 		i = i - 1
-		if i==0 && next != grid[Coords{I:0,J:0}] {
-			fmt.Fprintf(os.Stderr, "%s: 0,0 doesn't match!\n", os.Args[0])
-			os.Exit(1)
+		if i==0 {
+			if next != grid[Coords{I:0,J:0}] {
+				fmt.Fprintf(os.Stderr, "%s: 0,0 doesn't match!\n", os.Args[0])
+				os.Exit(1)
+			}
+			break
 		}
 		fmt.Printf("%d,%d is %d\n", i, 0, next.Number)
-		break
+		prev = neighbor
+		neighbor = next
 	}
 }
