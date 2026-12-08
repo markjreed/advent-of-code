@@ -13,6 +13,12 @@ type Light struct {
 	Connections map[int]*Light
 }
 
+type Coords struct {
+	I, J int
+}
+
+var LightMap map[int]*Light
+
 func printLight(light *Light) {
 	var neighbor int
 	for neighbor, _ = range light.Connections {
@@ -26,12 +32,6 @@ func printLight(light *Light) {
 	}
 	fmt.Println(" ]")
 }
-
-type Coords struct {
-	I, J int
-}
-
-var LightMap map[int]*Light
 
 func getLight(key int) *Light {
 	light, ok := LightMap[key]
@@ -90,161 +90,85 @@ func main() {
 	}
 
   // print out the lights
-	for _, light := range LightMap {
-		printLight(light)
-	}
+	// for _, light := range LightMap {
+		// printLight(light)
+	// }
 
-	// ok, find the coordinate layout
-	// first, the corners
+	// walk the perimeter from a corner, turning right at each corner
 	grid := make(map[Coords]*Light)
-	width := 0
-	var light *Light
-	var neighbor *Light
-	for _, light = range LightMap {
-		if len(light.Connections) == 2 {
+	var start *Light
+	for _, start = range LightMap {
+		if len(start.Connections) == 2 {
 			break
 		}
 	}
-	fmt.Printf("0,%d is %d\n", width, light.Number)
-	grid[Coords{I:0,J:width}] = light
-	width = width + 1
-	for _, neighbor = range light.Connections {
-	fmt.Printf("0,%d is %d\n", width, neighbor.Number)
-		grid[Coords{I:0,J:width}] = neighbor
-		width = width + 1
-		break
-	}
-	prev := light
-	for len(neighbor.Connections) == 3  {
-		// fmt.Printf("looking at %d\n", neighbor.Number)
+	pos := Coords{0, 0}
+	dir := Coords{0, 1}
+	var prev *Light
+	light := start
+	for {
+		grid[pos] = light
+		if light != start && len(light.Connections) == 2 {
+			dir = Coords{dir.J, -dir.I} // corner: turn right
+		}
 		var next *Light
-		for _, next = range neighbor.Connections {
-			// fmt.Printf("considering %d...", next.Number)
-			if next == prev {
-				// fmt.Printf("but that's where we came from\n")
-				continue
+		for _, c := range light.Connections {
+			// edge nodes have at most 3 connections
+			if c != prev && len(c.Connections) <= 3 {
+				next = c
+				break
 			}
-			if len(next.Connections) > 3 {
-				// fmt.Printf("but that's not an edge node\n")
-				continue
-			}
+		}
+		if next == start {
 			break
 		}
-		fmt.Printf("0,%d is %d\n", width, next.Number)
-		grid[Coords{I:0,J:width}] = next
-		width = width + 1
-		prev = neighbor
-		neighbor = next
-	}
-	light = neighbor
-	fmt.Printf("width is %d\n", width)
-	height := 1
-	for _, neighbor = range light.Connections {
-		if neighbor == prev {
-			continue
-		}
-		fmt.Printf("%d,%d is %d\n", height, width-1, neighbor.Number)
-		grid[Coords{I:height,J:width-1}] = neighbor
-		height = height + 1
-		break
-	}
-	prev = light
-	for len(neighbor.Connections) == 3  {
-		// fmt.Printf("looking at %d\n", neighbor.Number)
-		var next *Light
-		for _, next = range neighbor.Connections {
-			// fmt.Printf("considering %d...", next.Number)
-			if next == prev {
-				// fmt.Printf("but that's where we came from\n")
-				continue
-			}
-			if len(next.Connections) > 3 {
-				// fmt.Printf("but that's not an edge node\n")
-				continue
-			}
-			break
-		}
-		fmt.Printf("%d,%d is %d\n", height, width-1, next.Number)
-		grid[Coords{I:height,J:width-1}] = next
-		height = height + 1
-		prev = neighbor
-		neighbor = next
-	}
-	fmt.Printf("height is %d\n", height)
-
-	j := width - 1
-	light = neighbor
-	for _, neighbor = range light.Connections {
-		if neighbor == prev {
-			continue
-		}
-		j = j - 1
-		fmt.Printf("%d,%d is %d\n", height-1, j, neighbor.Number)
-		grid[Coords{I:height-1,J:j}] = neighbor
-		break
-	}
-	prev = light
-	for len(neighbor.Connections) == 3  {
-		// fmt.Printf("looking at %d\n", neighbor.Number)
-		var next *Light
-		for _, next = range neighbor.Connections {
-			// fmt.Printf("considering %d...", next.Number)
-			if next == prev {
-				// fmt.Printf("but that's where we came from\n")
-				continue
-			}
-			if len(next.Connections) > 3 {
-				// fmt.Printf("but that's not an edge node\n")
-				continue
-			}
-			break
-		}
-		j = j - 1
-		fmt.Printf("%d,%d is %d\n", height-1, j, next.Number)
-		grid[Coords{I:height-1,J:j}] = next
-		prev = neighbor
-		neighbor = next
+		pos = Coords{pos.I + dir.I, pos.J + dir.J}
+		prev, light = light, next
 	}
 
-	i := height - 1
-	light = neighbor
-	for _, neighbor = range light.Connections {
-		if neighbor == prev {
-			continue
-		}
-		i = i - 1
-		fmt.Printf("%d,%d is %d\n", i, 0, neighbor.Number)
-		grid[Coords{I:i,J:0}] = neighbor
-		break
+	// size of the grid, from the perimeter
+	height, width := 0, 0
+	for c := range grid {
+		height = max(height, c.I+1)
+		width = max(width, c.J+1)
 	}
-	prev = light
-	// printLight(neighbor)
-	for len(neighbor.Connections) == 3  {
-		// fmt.Printf("looking at %d\n", neighbor.Number)
-		var next *Light
-		for _, next = range neighbor.Connections {
-			// fmt.Printf("considering %d...", next.Number)
-			if next == prev {
-				// fmt.Printf("but that's where we came from\n")
-				continue
+	// fmt.Printf("width is %d, height is %d\n", width, height)
+
+	// fill in the interior row by row: the cell at (i,j) is the unplaced
+	// common neighbor of the cells above it and to its left
+	placed := make(map[*Light]bool)
+	for _, l := range grid {
+		placed[l] = true
+	}
+	for i := 1; i < height-1; i++ {
+		for j := 1; j < width-1; j++ {
+			left := grid[Coords{i, j - 1}]
+			for _, c := range grid[Coords{i - 1, j}].Connections {
+				if !placed[c] && left.Connections[c.Number] == c {
+					grid[Coords{i, j}] = c
+					placed[c] = true
+					break
+				}
 			}
-			if len(next.Connections) > 3 {
-				// fmt.Printf("but that's not an edge node\n")
-				continue
+			if grid[Coords{i, j}] == nil {
+				fmt.Fprintf(os.Stderr, "%s: no node found for %d,%d\n", os.Args[0], i, j)
+				os.Exit(3)
 			}
-			// fmt.Printf("choosing %d\n", next.Number)
-			break
 		}
-		i = i - 1
-		if i==0 {
-			if next != grid[Coords{I:0,J:0}] {
-				fmt.Fprintf(os.Stderr, "%s: 0,0 doesn't match!\n", os.Args[0])
-				os.Exit(1)
-			}
-			break
-		}
-		fmt.Printf("%d,%d is %d\n", i, 0, next.Number)
-		prev = neighbor
-		neighbor = next
+	}
+
+	// for i := 0; i < height; i++ {
+		// for j := 0; j < width; j++ {
+			// if j > 0 {
+				// fmt.Print(" ")
+			// }
+			// fmt.Printf("%d", grid[Coords{i, j}].Number)
+		// }
+		// fmt.Println()
+	// }
+  if height % 2 == 1 && width % 2 == 1 {
+		ci := height / 2
+		cj := width / 2
+		fmt.Printf("%d\n", grid[Coords{ci, cj}].Number)
 	}
 }
