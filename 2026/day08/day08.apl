@@ -1,3 +1,4 @@
+#!/usr/bin/env apl --script  -f
 filename ← ↑(⎕ARG ⍳ ⊂'--') ↓ ⎕ARG
 
 trim ← {(-+/∧\⌽⍵=' ')↓⍵}
