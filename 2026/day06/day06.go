@@ -8,16 +8,22 @@ import (
 	"strings"
 )
 
-type Light struct {
-	Number int
-	Connections map[int]*Light
-}
-
 type Coords struct {
 	I, J int
 }
 
+type Light struct {
+	Number int
+	Connections map[int]*Light
+	Position Coords
+}
+
 var LightMap map[int]*Light
+var LightGrid map[Coords]*Light
+
+func printCoords(pos Coords) {
+	fmt.Printf("(%d, %d)\n", pos.I, pos.J)
+}
 
 func printLight(light *Light) {
 	var neighbor int
@@ -40,6 +46,11 @@ func getLight(key int) *Light {
 		LightMap[key] = light
 	}
 	return light
+}
+
+func placeLight(pos Coords, light *Light) {
+		LightGrid[pos] = light
+		light.Position = pos
 }
 
 func readLights(path string) error {
@@ -89,13 +100,8 @@ func main() {
 		os.Exit(2)
 	}
 
-  // print out the lights
-	// for _, light := range LightMap {
-		// printLight(light)
-	// }
-
 	// walk the perimeter from a corner, turning right at each corner
-	grid := make(map[Coords]*Light)
+	LightGrid = make(map[Coords]*Light)
 	var start *Light
 	for _, start = range LightMap {
 		if len(start.Connections) == 2 {
@@ -107,7 +113,7 @@ func main() {
 	var prev *Light
 	light := start
 	for {
-		grid[pos] = light
+		placeLight(pos, light)
 		if light != start && len(light.Connections) == 2 {
 			dir = Coords{dir.J, -dir.I} // corner: turn right
 		}
@@ -126,49 +132,99 @@ func main() {
 		prev, light = light, next
 	}
 
-	// size of the grid, from the perimeter
+	// size of the LightGrid, from the perimeter
 	height, width := 0, 0
-	for c := range grid {
+	for c := range LightGrid {
 		height = max(height, c.I+1)
 		width = max(width, c.J+1)
 	}
-	// fmt.Printf("width is %d, height is %d\n", width, height)
 
 	// fill in the interior row by row: the cell at (i,j) is the unplaced
 	// common neighbor of the cells above it and to its left
 	placed := make(map[*Light]bool)
-	for _, l := range grid {
+	for _, l := range LightGrid {
 		placed[l] = true
 	}
 	for i := 1; i < height-1; i++ {
 		for j := 1; j < width-1; j++ {
-			left := grid[Coords{i, j - 1}]
-			for _, c := range grid[Coords{i - 1, j}].Connections {
+			left := LightGrid[Coords{i, j - 1}]
+			for _, c := range LightGrid[Coords{i - 1, j}].Connections {
 				if !placed[c] && left.Connections[c.Number] == c {
-					grid[Coords{i, j}] = c
+					placeLight(Coords{i, j}, c)
 					placed[c] = true
 					break
 				}
 			}
-			if grid[Coords{i, j}] == nil {
+			if LightGrid[Coords{i, j}] == nil {
 				fmt.Fprintf(os.Stderr, "%s: no node found for %d,%d\n", os.Args[0], i, j)
 				os.Exit(3)
 			}
 		}
 	}
 
-	// for i := 0; i < height; i++ {
-		// for j := 0; j < width; j++ {
-			// if j > 0 {
-				// fmt.Print(" ")
-			// }
-			// fmt.Printf("%d", grid[Coords{i, j}].Number)
-		// }
-		// fmt.Println()
-	// }
+	// part 1: find center
   if height % 2 == 1 && width % 2 == 1 {
 		ci := height / 2
 		cj := width / 2
-		fmt.Printf("%d\n", grid[Coords{ci, cj}].Number)
+		fmt.Printf("%d\n", LightGrid[Coords{ci, cj}].Number)
 	}
+
+	// part 2: find coordinate transformation to transform IDs 1, 2, and 3's
+	// coordinates to match the requirement:
+	requirements := map[int]Coords{}
+	target := 2026
+	if width < 10 {
+		requirements[1] = Coords{11, 20}
+		requirements[2] = Coords{10, 22}
+		requirements[3] = Coords{12, 20}
+		target = 7
+	} else {
+		requirements[1] = Coords{47, 30}
+		requirements[2] = Coords{29, 59}
+		requirements[3] = Coords{56, 35}
+		target = 2026
+	}
+
+	// the allowed transformations are the 8 rotations/reflections followed by
+	// a translation; try each and keep the one that satisfies the requirements
+	orientations := []func(Coords) Coords{
+		func(c Coords) Coords { return Coords{c.I, c.J} },
+		func(c Coords) Coords { return Coords{c.J, -c.I} },
+		func(c Coords) Coords { return Coords{-c.I, -c.J} },
+		func(c Coords) Coords { return Coords{-c.J, c.I} },
+		func(c Coords) Coords { return Coords{c.J, c.I} },
+		func(c Coords) Coords { return Coords{c.I, -c.J} },
+		func(c Coords) Coords { return Coords{-c.J, -c.I} },
+		func(c Coords) Coords { return Coords{-c.I, c.J} },
+	}
+	found := false
+	for _, orient := range orientations {
+		o1 := orient(LightMap[1].Position)
+		shift := Coords{requirements[1].I - o1.I, requirements[1].J - o1.J}
+		ok := true
+		for id, want := range requirements {
+			o := orient(LightMap[id].Position)
+			if (Coords{o.I + shift.I, o.J + shift.J}) != want {
+				ok = false
+				break
+			}
+		}
+		if !ok {
+			continue
+		}
+		newGrid := make(map[Coords]*Light, len(LightGrid))
+		for _, l := range LightGrid {
+			o := orient(l.Position)
+			l.Position = Coords{o.I + shift.I, o.J + shift.J}
+			newGrid[l.Position] = l
+		}
+		LightGrid = newGrid
+		found = true
+		break
+	}
+	if !found {
+		fmt.Fprintf(os.Stderr, "%s: no transformation satisfies the requirements\n", os.Args[0])
+		os.Exit(4)
+	}
+	printCoords(LightMap[target].Position)
 }
