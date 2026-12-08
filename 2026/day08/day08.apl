@@ -21,9 +21,9 @@ inv_tri ←{ ⌈2 ÷⍨ 1-⍨ 0.5 *⍨ 1 + 8×⍵ }
         n ← inv_tri pos - len
         t ← tri n
         pos ← n + t + len - pos
-    → loop
+        → loop
     done:
-      c ← seed[pos]
+    c ← seed[pos]
 ∇
 
 ⍝ part 1: as-is
