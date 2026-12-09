@@ -16,7 +16,7 @@ tri ← { 2 ÷⍨ ⍵ × ⍵ + 1 }
 ⍝ find the lowest N for which the Nth triangular number >= some minimum value 
 ⍝ - found by solving N(N+1)/2 >= M via quadratic formula:
 ⍝           N >= ceiling( (sqrt(8M + 1) - 1)/2 )
-inv_tri ←{ ⌈2 ÷⍨ 1-⍨ 0.5 *⍨ 1 + 8 × ⍵ }
+inv_tri ←{ ⌈2 ÷⍨ 1 -⍨ 0.5 *⍨ 1 + 8 × ⍵ }
 
 ⍝ given a seed and a position, find the character at that position once
 ⍝ the seed is grown that large 
